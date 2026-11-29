@@ -18,6 +18,7 @@ El menú y `canAccess` salen de `ROLE_SCREENS`. `perfil` siempre está permitido
 | Personal `/personal` | no | no | no | no | sí | no | no |
 | Bóveda `/boveda` | sí | sí | sí | no | sí | sí | no |
 | Configuración `/config` | no | no | no | no | sí | no | no |
+| Mapa de iris `/iris` | sí, si Iridología está activa | sí, si Iridología está activa | sí, si Iridología está activa | no | sí, si Iridología está activa | no | no |
 | Perfil `/perfil` | sí | sí | sí | sí | sí | sí | sí |
 
 «No» en una ruta directa redirige a `/?aviso=…` con el texto de que la pantalla no está disponible. El middleware de borde comprueba la firma de la cookie, la caducidad y el rol conocido. No comprueba `pwdAt`: eso lo hace `getSession()` en las rutas sensibles (por ejemplo `GET /api/cie`) y en cada página con `requireScreen`.
@@ -57,9 +58,11 @@ Enfermería, al abrir una consulta nueva o una que sigue en `arrived`, cae en `/
 
 ## Iridología
 
-No hay flujo de foto de iris en esta app ni en `legacy-client/`: no existe subir imagen, elegir ojo derecho o izquierdo, alinear una plantilla, marcar regiones, exportar ni una nota distinta de la SOAP.
+La modalidad `iridology` («Iridología») nace apagada. Con el catálogo encendido, médico, terapeuta, enfermería y admin abren `/iris` («Mapa de iris» en el menú). Recepción, laboratorio y farmacia no. Desde la ficha y desde la consulta hay enlace al mismo mapa con `?paciente=`. Si se marca en la visita, la IA sigue pidiendo al vault notas con etiqueta `iridology` / `iridologia`.
 
-Lo que sí hay es la modalidad `iridology` («Iridología»), apagada por defecto. Si se activa en el catálogo y se marca en la visita, la IA pide al vault notas con etiqueta `iridology` / `iridologia`. El guardado sigue siendo la Composition de la consulta, vía el proxy FHIR. No hay `samples/` ni `protocol.csv` en el repositorio para ese estudio.
+La pantalla es la de la app aparte de iridología. Cada ojo tiene su ranura: «Elegir foto», «Cámara» o arrastrar la imagen sobre el mapa. El ojo derecho del paciente queda a la izquierda. Si la foto cae en la otra ranura, se mueve o se intercambian. La fotografía no sale del navegador.
+
+Con la foto puesta se ajustan centro y radios (o «Sugerir ajuste»), se marca una región, se exporta PNG y «Identificar zonas marcadas» compara el pigmento del anillo. «Anotar en la ficha» guarda un DiagnosticReport en Estudios. El texto dice que no es un diagnóstico y que la foto no se adjuntó. No hay `samples/` ni `protocol.csv` para ese estudio.
 
 ## FHIR
 
@@ -96,4 +99,3 @@ El proxy escucha solo en loopback y pide el secreto interno más una sesión fir
 7. `canAccess` deja pasar `consulta`, `horario` y `ausencias` aunque el mapa de módulos los quisiera apagar. Esos tres ni siquiera están en `DEFAULT_MODULES`.
 8. Si se apaga el módulo Inicio, `requireScreen` redirige a `/`, que también exige inicio: la navegación puede entrar en bucle.
 9. Enfermería puede saltarse el triaje con `?forzar=1` y usar la misma nota e IA que el médico. Terapeuta tiene las mismas pantallas que el médico, incluida la consulta.
-10. La iridología de foto, overlay y regiones no está implementada. Solo existe como modalidad del catálogo y como etiqueta del vault.

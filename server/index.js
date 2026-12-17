@@ -12,6 +12,7 @@ import { registerVaultRoutes } from './vaultRoutes.js';
 import { loadVaultSourceSettings, noteIsEnabled } from './vaultSettings.js';
 import { noteUsesSources } from './vaultSourceTags.js';
 import { createLocalFhirHandler, sendFhirResult } from './localFhir.js';
+import { applySpikyProfileGuard } from './spikyProfileGuard.js';
 import { parseFhirTarget } from '../src/lib/fhir-path.js';
 import { defaultAuthStorageRoot } from '../src/lib/auth-root.js';
 import { assertFhirRootWritable, defaultFhirStorageRoot } from '../src/lib/fhir-root.js';
@@ -400,6 +401,20 @@ function parseFhirQuery(url) {
   return query;
 }
 
+function rejectSpikyProfile(req, res) {
+  const decision = applySpikyProfileGuard(req);
+  if (decision.ok) return false;
+  if (decision.status === 400) {
+    res.status(400).json({
+      resourceType: 'OperationOutcome',
+      issue: [{ severity: 'error', code: 'invalid', diagnostics: decision.error }]
+    });
+    return true;
+  }
+  res.status(decision.status || 403).json({ error: decision.error || 'No autorizado' });
+  return true;
+}
+
 function rejectNonCanonicalFhir(req, res) {
   const parsed = parseFhirTarget(req.path);
   if (!parsed.ok) {
@@ -446,6 +461,7 @@ function sendLocalFhir(res, run) {
 
 app.all('/fhir*', (req, res) => {
   if (rejectNonCanonicalFhir(req, res)) return undefined;
+  if (rejectSpikyProfile(req, res)) return undefined;
   // req.method only. X-HTTP-Method-Override is not read.
   return sendLocalFhir(res, () => localFhir.handleFhirRequest(req.method, req.path, parseFhirQuery(req.url), req.body));
 });
@@ -453,6 +469,7 @@ app.all('/fhir*', (req, res) => {
 // FHIR Proxy Endpoint (local store or remote)
 app.all('/api/fhir/*', async (req, res) => {
   if (rejectNonCanonicalFhir(req, res)) return undefined;
+  if (rejectSpikyProfile(req, res)) return undefined;
   const fhirPath = canonicalFhirPath(req);
   if (isLocalFhirMode()) {
     return sendLocalFhir(res, () => localFhir.handleFhirRequest(req.method, req.path, parseFhirQuery(req.url), req.body));

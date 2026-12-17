@@ -181,6 +181,17 @@ function matchesQuery(resource, query) {
     if (!cats.map(String).includes(String(query.category))) return false;
   }
   if (query.status && resource.status !== query.status) return false;
+  if (query.encounter) {
+    const wanted = refId(query.encounter);
+    if (!wanted) return false;
+    if (resource.resourceType === 'Encounter') {
+      if (resource.id !== wanted) return false;
+    } else {
+      const raw = resource.encounter;
+      const reference = typeof raw === 'string' ? raw : raw?.reference;
+      if (refId(reference) !== wanted) return false;
+    }
+  }
   return true;
 }
 
@@ -210,6 +221,7 @@ function capabilityStatement(baseUrl) {
           { name: 'name', type: 'string' },
           { name: 'patient', type: 'reference' },
           { name: 'subject', type: 'reference' },
+          { name: 'encounter', type: 'reference' },
           { name: 'code', type: 'token' },
           { name: 'category', type: 'token' },
           { name: 'status', type: 'token' },

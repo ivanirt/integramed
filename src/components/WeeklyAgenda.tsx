@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createAppointmentAction, moveAppointmentAction, startConsultFromAppointment } from "@/lib/actions";
+import { ensureSpikyEncounterAction } from "@/lib/spiky-profile-actions";
 import {
   WEEKLY_TIME_SLOTS,
   formatDateKey,
@@ -40,6 +41,7 @@ export function WeeklyAgenda({
   const [slot, setSlot] = useState<{ date: string; time: string } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const monday = useMemo(() => mondayOfWeek(anchor), [anchor]);
@@ -101,6 +103,19 @@ export function WeeklyAgenda({
   const done = items.filter((i) => i.status === "fulfilled").length;
 
   const filtersOn = Boolean(filterPatient || filterDoctor || filterReason || filterStatus !== "all");
+
+  async function openProfile(id: string) {
+    setProfileId(id);
+    setError(null);
+    try {
+      const { encounterId, patientId } = await ensureSpikyEncounterAction(id);
+      router.push(`/agenda/preconsulta/${encounterId}?paciente=${patientId}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo abrir el perfil.");
+    } finally {
+      setProfileId(null);
+    }
+  }
 
   async function openConsult(id: string) {
     setOpeningId(id);
@@ -251,6 +266,9 @@ export function WeeklyAgenda({
                       Ficha
                     </Link>
                   ) : null}
+                  <button type="button" className="underline" onClick={() => void openProfile(item.id)}>
+                    {profileId === item.id ? "Abriendo…" : "Perfil"}
+                  </button>
                   <button type="button" className="underline" onClick={() => openConsult(item.id)}>
                     {openingId === item.id ? "Abriendo…" : "Abrir consulta"}
                   </button>
@@ -340,6 +358,9 @@ export function WeeklyAgenda({
                                     {item.reason ? ` · ${item.reason}` : ""}
                                   </p>
                                   <div className="mt-0.5 flex gap-2">
+                                    <button type="button" className="underline" onClick={() => void openProfile(item.id)}>
+                                      {profileId === item.id ? "…" : "Perfil"}
+                                    </button>
                                     <button type="button" className="underline" onClick={() => openConsult(item.id)}>
                                       {openingId === item.id ? "…" : "Consulta"}
                                     </button>

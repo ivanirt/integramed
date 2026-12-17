@@ -74,7 +74,7 @@ function patientIdFromAppointment(appt: FhirResource) {
   return ref?.replace("Patient/", "") || "";
 }
 
-export async function startConsultFromAppointment(appointmentId: string) {
+export async function startConsultFromAppointment(appointmentId: string, options?: { revalidate?: boolean }) {
   const appt = await fhirRead("Appointment", appointmentId);
   const patientId = patientIdFromAppointment(appt);
   const allEncounters = await fhirSearch("Encounter");
@@ -95,7 +95,7 @@ export async function startConsultFromAppointment(appointmentId: string) {
     });
     await fhirUpdate({ ...appt, status: "arrived" });
   }
-  revalidatePath("/agenda");
+  if (options?.revalidate !== false) revalidatePath("/agenda");
   return { encounterId: encounter.id as string, patientId };
 }
 

@@ -6,6 +6,7 @@ import { loadIntegrativeCatalog } from "@/lib/integrative";
 import { canAccess } from "@/lib/roles";
 import { hasEncounterVitals, latestVitals, type HistoryNote } from "@/lib/vitals";
 import { ConsultWorkspace } from "@/components/consult/ConsultWorkspace";
+import { isSafeId, pickSpikyProfile, summaryFromProfile } from "@/lib/spiky-profile.js";
 import Link from "next/link";
 
 function soapFrom(composition?: FhirResource | null) {
@@ -84,12 +85,18 @@ export default async function ConsultPage({
     redirect(`/consulta/${id}/signos?paciente=${patientId}`);
   }
 
-  const [patient, compositions, observations, catalog, accessModules] = await Promise.all([
+  const [patient, compositions, observations, catalog, accessModules, spikyResponses] = await Promise.all([
     patientId ? fhirRead("Patient", patientId) : Promise.resolve(null),
     fhirSearch("Composition"),
     patientId ? fhirSearch("Observation", { subject: `Patient/${patientId}` }) : Promise.resolve([]),
     loadIntegrativeCatalog(),
     loadAccessModules().catch(() => ({}) as Record<string, boolean>),
+    patientId && isSafeId(patientId) && isSafeId(id)
+      ? fhirSearch("QuestionnaireResponse", {
+          encounter: `Encounter/${id}`,
+          subject: `Patient/${patientId}`,
+        }).catch(() => [])
+      : Promise.resolve([]),
   ]);
 
   const vitalsHere = hasEncounterVitals(observations, id);
@@ -158,6 +165,11 @@ export default async function ConsultPage({
       catalog={catalog.items}
       activeModalities={soap.modalities}
       irisScreen={canAccess(user.role, "iris", accessModules)}
+      spiky={
+        isSafeId(id) && isSafeId(patientId)
+          ? summaryFromProfile(pickSpikyProfile(spikyResponses), id, patientId)
+          : null
+      }
     />
   );
 }

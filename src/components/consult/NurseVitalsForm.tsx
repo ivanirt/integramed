@@ -5,6 +5,7 @@ import { saveVitalsAction } from "@/lib/actions";
 import { Button, Field, Input } from "@/components/ui";
 import { VITAL_FIELDS, type VitalKey } from "@/lib/vitals";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const NURSE_KEYS: VitalKey[] = ["weight", "height", "sys", "dia", "hr", "temp", "rr", "spo2"];
 
@@ -13,11 +14,13 @@ export function NurseVitalsForm({
   patientId,
   patientName,
   initial,
+  profileHref,
 }: {
   encounterId: string;
   patientId: string;
   patientName: string;
   initial: Record<VitalKey, string>;
+  profileHref?: string;
 }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
@@ -56,6 +59,13 @@ export function NurseVitalsForm({
       <p className="text-xs uppercase tracking-wide text-[#6D5E52]">Enfermería · triaje</p>
       <h1 className="mt-2 font-serif text-4xl">Signos y peso</h1>
       <p className="mt-2 text-sm text-[#6D5E52]">{patientName}. El médico entra cuando este paso está listo.</p>
+      {profileHref ? (
+        <p className="mt-3 text-sm">
+          <Link href={profileHref} className="underline">
+            Perfil irregular (pre-consulta)
+          </Link>
+        </p>
+      ) : null}
       <form
         className="mt-8 grid gap-4 border border-[#EADBCE] bg-white p-5 sm:grid-cols-2"
         onSubmit={(e) => {

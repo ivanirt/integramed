@@ -1,5 +1,10 @@
 import { isTransactionBundle, parseBundleEntry, parseFhirTarget } from '../src/lib/fhir-path.js';
-import { canAccessSpikyProfile, sealQuestionnaireResponse } from '../src/lib/spiky-profile.js';
+import { authorizeAction } from '../src/lib/action-roles.js';
+import { sealQuestionnaireResponse } from '../src/lib/spiky-profile.js';
+
+function canUseQuestionnaire(role) {
+  return authorizeAction('questionnaireResponse', role) === 'ok';
+}
 
 const DENIED = 'Este rol no puede ver ni registrar el perfil irregular.';
 
@@ -16,7 +21,7 @@ function deny(status, error) {
 }
 
 function sealWrite(resource, user) {
-  if (!canAccessSpikyProfile(user?.role)) return deny(403, DENIED);
+  if (!canUseQuestionnaire(user?.role)) return deny(403, DENIED);
   const sealed = sealQuestionnaireResponse(resource, user);
   if (!sealed.ok) return deny(400, sealed.error);
   return { ok: true, resource: sealed.resource };
@@ -35,7 +40,7 @@ export function applySpikyProfileGuard(req) {
     for (const entry of req.body.entry) {
       const parsed = parseBundleEntry(entry);
       if (!parsed.ok || !isQuestionnaire(parsed.parsed)) continue;
-      if (!canAccessSpikyProfile(user?.role)) return deny(403, DENIED);
+      if (!canUseQuestionnaire(user?.role)) return deny(403, DENIED);
       if (parsed.method === 'GET' || parsed.method === 'HEAD' || parsed.method === 'DELETE') continue;
       if (parsed.method === 'PATCH') {
         return deny(400, 'QuestionnaireResponse no acepta PATCH. Envía el recurso completo.');
@@ -49,7 +54,7 @@ export function applySpikyProfileGuard(req) {
 
   const parsed = parseFhirTarget(req?.path);
   if (!isQuestionnaire(parsed)) return { ok: true };
-  if (!canAccessSpikyProfile(user?.role)) return deny(403, DENIED);
+  if (!canUseQuestionnaire(user?.role)) return deny(403, DENIED);
   if (method === 'GET' || method === 'HEAD' || method === 'DELETE') return { ok: true };
   if (method === 'PATCH') {
     return deny(400, 'QuestionnaireResponse no acepta PATCH. Envía el recurso completo.');

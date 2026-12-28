@@ -1,9 +1,11 @@
 import { loadModules } from "@/lib/clinic-config";
 import { ModulesForm } from "@/components/ModulesForm";
+import { requireAdmin } from "@/lib/require";
 import { loadIntegrativeCatalog } from "@/lib/integrative";
 import { resolveIridologyAccess } from "@/lib/iridology-access";
 
 export default async function ModulosPage() {
+  await requireAdmin();
   const { modules, id } = await loadModules();
   const catalog = await loadIntegrativeCatalog().catch(() => ({ items: [] as { id: string; enabled: boolean }[] }));
   const access = resolveIridologyAccess(modules, catalog.items);

@@ -2,8 +2,10 @@ import { loadModules } from "@/lib/clinic-config";
 import { loadIntegrativeCatalog } from "@/lib/integrative";
 import { resolveIridologyAccess } from "@/lib/iridology-access";
 import { IntegrativeCatalogForm } from "@/components/consult/IntegrativeCatalogForm";
+import { requireAdmin } from "@/lib/require";
 
 export default async function IntegrativaConfigPage() {
+  await requireAdmin();
   const [{ items, id }, modules] = await Promise.all([
     loadIntegrativeCatalog(),
     loadModules().catch(() => ({ modules: {} as Record<string, boolean> })),

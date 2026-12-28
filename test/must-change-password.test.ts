@@ -149,7 +149,7 @@ test("a must-change session is limited to the change screen, logout, and static 
   const bodies = actions.split("export async function ").slice(1);
   assert.ok(bodies.length > 10);
   for (const body of bodies) {
-    assert.match(body, /await require(?:User|Admin|SelfOrAdmin|Screen)/);
+    assert.match(body, /await (?:enforceAction|require(?:User|Admin|SelfOrAdmin|Screen))/);
   }
   for (const file of [
     "src/app/api/cie/route.ts",

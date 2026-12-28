@@ -112,9 +112,13 @@ export async function upsertStaff(input: {
   };
   const saved = input.id ? await fhirUpdate(resource) : await fhirCreate(resource);
   const roles = await fhirSearch("PractitionerRole", { practitioner: `Practitioner/${saved.id}` });
-  if (roles[0]) {
+  const own = roles.find((role) => {
+    const ref = (role.practitioner as { reference?: string } | undefined)?.reference || "";
+    return ref === `Practitioner/${saved.id}` || ref === saved.id;
+  });
+  if (own) {
     await fhirUpdate({
-      ...roles[0],
+      ...own,
       code: input.roles.map((code) => ({ coding: [{ system: SYSTEMS.role, code }] })),
     });
   } else {

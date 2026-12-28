@@ -10,7 +10,8 @@ import {
   evaluatePasswordChange,
   passwordChangeClientAddress,
 } from "@/lib/password-change";
-import { createSession, getSession } from "@/lib/session";
+import { enforceAction } from "@/lib/enforce-action";
+import { createSession } from "@/lib/session";
 
 export type ChangePasswordState = { ok: true } | { ok: false; error: string } | null;
 
@@ -23,8 +24,7 @@ export async function changePasswordAction(
   _prev: ChangePasswordState,
   formData: FormData,
 ): Promise<ChangePasswordState> {
-  const user = await getSession();
-  if (!user) return { ok: false, error: "La sesión no es válida. Vuelve a entrar." };
+  const user = await enforceAction("changePasswordAction");
 
   if (!allowPasswordChangeAttempt(user.id, await requestIp())) {
     return { ok: false, error: CHANGE_PASSWORD_RATE_ERROR };

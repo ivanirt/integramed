@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { fhirCreate, fhirRead, fhirSearch, fhirUpdate, type FhirResource } from "./fhir";
-import { requireUser } from "./require";
+import { enforceAction } from "./enforce-action";
 import { ensureSpikyEncounter } from "./spiky-encounter";
 import {
   canAccessSpikyProfile,
@@ -20,13 +20,14 @@ function subjectId(encounter: FhirResource) {
 }
 
 export async function ensureSpikyEncounterAction(appointmentId: string) {
+  await enforceAction("ensureSpikyEncounterAction");
   const started = await ensureSpikyEncounter(appointmentId);
   revalidatePath("/agenda");
   return started;
 }
 
 export async function saveSpikyProfileAction(input: unknown) {
-  const user = await requireUser();
+  const user = await enforceAction("saveSpikyProfileAction");
   if (!canAccessSpikyProfile(user.role)) {
     throw new Error("Este rol no puede registrar el perfil irregular.");
   }

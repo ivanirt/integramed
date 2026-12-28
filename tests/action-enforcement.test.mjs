@@ -47,6 +47,21 @@ process.env.INTEGRAMED_ACTION_TEST = "1";
 process.env.INTEGRAMED_DATA_ROOT = dataRoot;
 process.env.INTEGRAMED_FHIR_ROOT = path.join(dataRoot, "fhir");
 process.env.INTEGRAMED_AUTH_ROOT = path.join(dataRoot, "auth");
+fs.mkdirSync(process.env.INTEGRAMED_AUTH_ROOT, { recursive: true });
+fs.writeFileSync(
+  path.join(process.env.INTEGRAMED_AUTH_ROOT, "accounts.json"),
+  JSON.stringify({
+    revision: 1,
+    accounts: ["prac-admin", "prac-rec", "prac-doc", "prac-nurse", "prac-other", "prac-th", "prac-lab", "prac-pharm"].map(
+      (practitionerId) => ({
+        practitionerId,
+        email: `${practitionerId}@clinic.test`,
+        passwordChangedAt: 0,
+        mustChangePassword: false,
+      }),
+    ),
+  }),
+);
 process.env.CLINICAL_AI_KEY = "";
 delete process.env.FHIR_PROXY_NO_LISTEN;
 

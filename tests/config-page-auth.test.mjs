@@ -96,6 +96,18 @@ test("non-admin config and personal pages do not return rendered admin content",
   baseEnv.INTEGRAMED_DATA_ROOT = dataRoot;
   baseEnv.INTEGRAMED_FHIR_ROOT = path.join(dataRoot, "fhir");
   baseEnv.INTEGRAMED_AUTH_ROOT = authRoot;
+  fs.writeFileSync(
+    path.join(authRoot, "accounts.json"),
+    JSON.stringify({
+      revision: 1,
+      accounts: ["prac-doctor", "prac-admin", "prac-pharm"].map((practitionerId) => ({
+        practitionerId,
+        email: `${practitionerId}@clinic.test`,
+        passwordChangedAt: 0,
+        mustChangePassword: false,
+      })),
+    }),
+  );
   baseEnv.CLINICAL_AI_KEY = "";
   baseEnv.NEXT_TELEMETRY_DISABLED = "1";
   baseEnv.NEXT_DIST_DIR = distDir;

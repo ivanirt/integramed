@@ -18,6 +18,7 @@ El menú y `canAccess` salen de `ROLE_SCREENS`. `perfil` siempre está permitido
 | Personal `/personal` | no | no | no | no | sí | no | no |
 | Bóveda `/boveda` | sí | sí | sí | no | sí | sí | no |
 | Configuración `/config` | no | no | no | no | sí | no | no |
+| Mapa de iris `/iris` | sí, si Iridología está activa | sí, si Iridología está activa | sí, si Iridología está activa | no | sí, si Iridología está activa | no | no |
 | Perfil `/perfil` | sí | sí | sí | sí | sí | sí | sí |
 
 «No» en una ruta directa redirige a `/?aviso=…` con el texto de que la pantalla no está disponible. El middleware de borde comprueba la firma de la cookie, la caducidad y el rol conocido. No comprueba `pwdAt`: eso lo hace `getSession()` en las rutas sensibles (por ejemplo `GET /api/cie`) y en cada página con `requireScreen`.
@@ -27,7 +28,7 @@ El menú y `canAccess` salen de `ROLE_SCREENS`. `perfil` siempre está permitido
 - Con la contraseña del archivo, el correo entra y el rol de la sesión es el de esa fila. La cookie va firmada; el proxy FHIR la exige igual que el middleware.
 - Un correo que no existe, una cuenta sin contraseña personal y una contraseña equivocada responden lo mismo: «Contraseña incorrecta.» y estado 401.
 - No hay contraseña compartida. Una cuenta sin hash personal no inicia sesión. `CLINIC_MASTER_PASSWORD` no abre sesión. La contraseña se define con «¿Olvidaste tu contraseña?» o con `npm run set-password`.
-- «Salir» en el pie llama `POST /api/auth` con `action: logout`, borra la cookie y vuelve a `/acceso`.
+- «Salir» en el pie llama `POST /api/auth/logout`, borra la cookie y vuelve a `/acceso`. Con la contraseña temporal, esa es la única otra acción permitida además de cambiarla.
 - El selector de rol solo aparece si el Practitioner tiene más de un rol. Cada usuario de prueba tiene uno, así que no debe aparecer.
 
 ## Restablecer contraseña
@@ -37,8 +38,10 @@ El menú y `canAccess` salen de `ROLE_SCREENS`. `perfil` siempre está permitido
 - El enlace solo se envía al correo fijado en `accounts.json` (`create-user` o `set-password`). Si no hay correo fijado, no se genera token. Cambiar `telecom.email` del Practitioner no cambia el destino ni reescribe `accounts.json`.
 - En producción, sin `APP_BASE_URL` https no se genera token. El arranque lo avisa.
 - Solo una sesión `admin` puede crear, modificar o borrar un Practitioner (proxy y acciones del servidor). Un doctor que hace PUT/PATCH/POST/DELETE recibe 403.
-- Sin SMTP, la respuesta es la misma y no se genera enlace. En producción no se imprime. En local solo se imprime si `PASSWORD_RESET_LOG_LINK=1` (ese flag se ignora en producción). El arranque avisa que el correo no está configurado. `npm run set-password -- <correo>` con `SET_PASSWORD` en el entorno asigna o reemplaza la contraseña sin escribirla en un archivo ni en el registro. El enlace, cuando existe, dura 45 minutos, es de un solo uso, y otro pedido anula el anterior.
-- `/acceso/restablecer?token=…` pide contraseña y confirmación (8 caracteres, una letra y un número).
+- Sin SMTP, la respuesta es la misma y no se genera enlace. En producción no se imprime. En local solo se imprime si `PASSWORD_RESET_LOG_LINK=1` (ese flag se ignora en producción). El arranque avisa que el correo no está configurado. `npm run set-password -- <correo>` asigna o reemplaza la contraseña: en un terminal el prompt está oculto y pide confirmación; sin terminal lee una línea de stdin. No va en los argumentos, en `SET_PASSWORD` (se ignora) ni en un archivo. El enlace, cuando existe, dura 45 minutos, es de un solo uso, y otro pedido anula el anterior.
+- Detrás de Dokploy define `TRUST_PROXY=1`. Sin eso, `X-Real-IP` y `X-Forwarded-For` no cuentan para el límite de cambiar contraseña, y ese límite no usa un cubo compartido.
+- `npm run create-user -- --email <correo> --role admin --must-change` crea la cuenta con contraseña temporal. `npm run set-password -- <correo>` hace lo mismo sobre una cuenta que ya existe (`--must-change` es explícito; `--no-must-change` quita el flag). En un terminal la contraseña se escribe oculta y se confirma; sin terminal se lee una línea de stdin. `--password` se rechaza. `SET_PASSWORD` y `CREATE_USER_PASSWORD` se avisan y se ignoran. `mustChangePassword` en `accounts.json` (si falta, es false) obliga a cambiarla en `/cuenta/contrasena` antes de ver la clínica. La misma pantalla, desde el menú o Perfil, cambia la contraseña de quien ya entró. La nueva no puede ser igual a la actual y sigue la regla de 12 caracteres, letra, número, y no ser una contraseña común. Al guardarla se limpia el flag, cambia `passwordChangedAt` y la cookie anterior deja de servir.
+- `/acceso/restablecer?token=…` pide contraseña y confirmación (12 caracteres, una letra y un número, y no una contraseña común).
 - Después se entra con la clave nueva. La cookie anterior deja de servir.
 
 ## Menú
@@ -57,9 +60,11 @@ Enfermería, al abrir una consulta nueva o una que sigue en `arrived`, cae en `/
 
 ## Iridología
 
-No hay flujo de foto de iris en esta app ni en `legacy-client/`: no existe subir imagen, elegir ojo derecho o izquierdo, alinear una plantilla, marcar regiones, exportar ni una nota distinta de la SOAP.
+La modalidad `iridology` («Iridología») nace apagada. Con el catálogo encendido, médico, terapeuta, enfermería y admin abren `/iris` («Mapa de iris» en el menú). Recepción, laboratorio y farmacia no. Desde la ficha y desde la consulta hay enlace al mismo mapa con `?paciente=`. Si se marca en la visita, la IA sigue pidiendo al vault notas con etiqueta `iridology` / `iridologia`.
 
-Lo que sí hay es la modalidad `iridology` («Iridología»), apagada por defecto. Si se activa en el catálogo y se marca en la visita, la IA pide al vault notas con etiqueta `iridology` / `iridologia`. El guardado sigue siendo la Composition de la consulta, vía el proxy FHIR. No hay `samples/` ni `protocol.csv` en el repositorio para ese estudio.
+La pantalla es la de la app aparte de iridología. Cada ojo tiene su ranura: «Elegir foto», «Cámara» o arrastrar la imagen sobre el mapa. El ojo derecho del paciente queda a la izquierda. Si la foto cae en la otra ranura, se mueve o se intercambian. La fotografía no sale del navegador.
+
+Con la foto puesta se ajustan centro y radios (o «Sugerir ajuste»), se marca una región, se exporta PNG y «Identificar zonas marcadas» compara el pigmento del anillo. «Anotar en la ficha» guarda un DiagnosticReport en Estudios. El texto dice que no es un diagnóstico y que la foto no se adjuntó. No hay `samples/` ni `protocol.csv` para ese estudio.
 
 ## FHIR
 
@@ -96,4 +101,3 @@ El proxy escucha solo en loopback y pide el secreto interno más una sesión fir
 7. `canAccess` deja pasar `consulta`, `horario` y `ausencias` aunque el mapa de módulos los quisiera apagar. Esos tres ni siquiera están en `DEFAULT_MODULES`.
 8. Si se apaga el módulo Inicio, `requireScreen` redirige a `/`, que también exige inicio: la navegación puede entrar en bucle.
 9. Enfermería puede saltarse el triaje con `?forzar=1` y usar la misma nota e IA que el médico. Terapeuta tiene las mismas pantallas que el médico, incluida la consulta.
-10. La iridología de foto, overlay y regiones no está implementada. Solo existe como modalidad del catálogo y como etiqueta del vault.

@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { PASSWORD_CHANGE_REQUIRED_ERROR } from "@/lib/password-change-gate";
 import { getSession } from "@/lib/session";
 import { proxyFetch } from "@/lib/proxy";
 import { enforceRoute } from "@/lib/enforce-action";
 
 export async function POST(req: Request) {
   const user = await getSession();
+  if (user?.mustChangePassword) {
+    return NextResponse.json({ error: PASSWORD_CHANGE_REQUIRED_ERROR }, { status: 403 });
+  }
   const denied = enforceRoute("clinicalAi", user?.role ?? null);
   if (denied) return denied;
 

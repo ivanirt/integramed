@@ -5,6 +5,9 @@ import type { NextConfig } from "next";
 const distDir = process.env.NEXT_DIST_DIR;
 const nextConfig: NextConfig = {
   ...(distDir && /^\.next-[a-z0-9-]+$/.test(distDir) ? { distDir } : {}),
+  experimental: {
+    authInterrupts: true,
+  },
   async redirects() {
     return [
       { source: "/patients", destination: "/pacientes", permanent: false },

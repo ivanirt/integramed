@@ -1,6 +1,7 @@
 import { fhirRead, fhirSearch, displayName } from "@/lib/fhir";
 import { requireScreen } from "@/lib/require";
 import { latestVitals } from "@/lib/vitals";
+import { isSafeId } from "@/lib/spiky-profile.js";
 import { NurseVitalsForm } from "@/components/consult/NurseVitalsForm";
 import Link from "next/link";
 
@@ -38,6 +39,7 @@ export default async function SignosPage({
       patientId={patientId}
       patientName={patient ? displayName(patient) : "Paciente"}
       initial={latestVitals(observations, id)}
+      profileHref={isSafeId(id) && isSafeId(patientId) ? `/agenda/preconsulta/${id}?paciente=${patientId}` : undefined}
     />
   );
 }

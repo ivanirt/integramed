@@ -40,6 +40,14 @@ test("fhirSearch pages past _count=200 and does not repeat schedules", { timeout
   process.env.INTEGRAMED_DATA_ROOT = dataRoot;
   process.env.INTEGRAMED_FHIR_ROOT = path.join(dataRoot, "fhir");
   process.env.INTEGRAMED_AUTH_ROOT = path.join(dataRoot, "auth");
+  fs.mkdirSync(process.env.INTEGRAMED_AUTH_ROOT, { recursive: true });
+  fs.writeFileSync(
+    path.join(process.env.INTEGRAMED_AUTH_ROOT, "accounts.json"),
+    JSON.stringify({
+      revision: 1,
+      accounts: [{ practitionerId: "prac-admin", email: "prac-admin@clinic.test", passwordChangedAt: 0, mustChangePassword: false }],
+    }),
+  );
   const child = spawn(process.execPath, ["server/index.js"], {
     cwd: repo,
     env: { ...process.env, FHIR_PROXY_PORT: String(port) },

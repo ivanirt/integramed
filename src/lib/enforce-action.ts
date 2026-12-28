@@ -6,13 +6,17 @@ import {
   OWN_RECORD_MESSAGE,
   SELF_OR_ADMIN,
 } from "./action-roles.js";
-import { getSession, type SessionUser } from "./session";
+import { getSession, type ActiveSession, type SessionUser } from "./session";
 
-export async function enforceAction(action: string, options?: { practitionerId?: string }): Promise<SessionUser> {
+/** Actions a session may run while accounts.json still requires a password change. */
+const ALLOWED_DURING_PASSWORD_CHANGE = new Set(["changePasswordAction"]);
+
+export async function enforceAction(action: string, options?: { practitionerId?: string }): Promise<ActiveSession> {
   const user = await getSession();
   const decision = authorizeAction(action, user?.role ?? null);
   if (decision === "unauthenticated") redirect("/acceso");
   if (decision !== "ok" || !user) redirect(`/?aviso=${encodeURIComponent(denialMessage(action))}`);
+  if (user.mustChangePassword && !ALLOWED_DURING_PASSWORD_CHANGE.has(action)) redirect("/cuenta/contrasena");
   if (SELF_OR_ADMIN.has(action)) {
     if (!user.id) redirect(`/?aviso=${encodeURIComponent(OWN_RECORD_MESSAGE)}`);
     if (user.role === "admin" && options && !String(options.practitionerId || "").trim()) {

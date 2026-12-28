@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "id": "spiky_profile",
+  "version": "0.1.0",
+  "name": {
+    "es": "Perfil irregular (pre-consulta)",
+    "en": "Spiky Profile (Pre-consultation)"
+  },
+  "description": {
+    "es": "Autoevaluación breve, antes de la consulta, sobre lo que ya funciona y donde hace falta apoyo, en cuatro ejes. Es información orientativa y complementaria para el equipo clínico.",
+    "en": "A short pre-consultation self-assessment of what already works and where support would help, across four axes. Orientative, complementary information for the clinical team."
+  },
+  "kind": "tool",
+  "defaultEnabled": true,
+  "dependsOn": ["patients"],
+  "permissions": {
+    "intake.read": ["receptionist", "nurse", "doctor", "therapist", "admin"],
+    "intake.write": ["receptionist", "nurse", "doctor", "therapist", "admin"]
+  },
+  "consult": {
+    "panel": true,
+    "defaultSelected": true
+  },
+  "fhir": {
+    "resources": [
+      {
+        "type": "QuestionnaireResponse",
+        "profile": "https://integramed.app/fhir/StructureDefinition/spiky-profile",
+        "purpose": "Una autoevaluación por Encounter. subject es Patient/{patientId} y encounter es Encounter/{encounterId}. El author es el Practitioner de la sesión; el cliente no lo elige."
+      }
+    ],
+    "codeSystems": [
+      {
+        "url": "https://integramed.app/fhir/CodeSystem/spiky-profile-axis",
+        "description": "Ejes orientativos: sensory, executive_function, communication, emotional_experience. Cada uno tiene fortalezas y necesidades de apoyo."
+      }
+    ]
+  },
+  "findings": [
+    {
+      "kind": "spiky.sensory.strengths",
+      "label": { "es": "Sensorial · lo que ya funciona", "en": "Sensory · what already works" },
+      "valueType": "string",
+      "codeSystem": "https://integramed.app/fhir/CodeSystem/spiky-profile-axis",
+      "evidenceLevel": "complementary_orientative",
+      "orientativeOnly": true
+    },
+    {
+      "kind": "spiky.sensory.support_needs",
+      "label": { "es": "Sensorial · apoyo", "en": "Sensory · support needs" },
+      "valueType": "string",
+      "codeSystem": "https://integramed.app/fhir/CodeSystem/spiky-profile-axis",
+      "evidenceLevel": "complementary_orientative",
+      "orientativeOnly": true
+    },
+    {
+      "kind": "spiky.executive_function.strengths",
+      "label": { "es": "Función ejecutiva · lo que ya funciona", "en": "Executive function · what already works" },
+      "valueType": "string",
+      "codeSystem": "https://integramed.app/fhir/CodeSystem/spiky-profile-axis",
+      "evidenceLevel": "complementary_orientative",
+      "orientativeOnly": true
+    },
+    {
+      "kind": "spiky.executive_function.support_needs",
+      "label": { "es": "Función ejecutiva · apoyo", "en": "Executive function · support needs" },
+      "valueType": "string",
+      "codeSystem": "https://integramed.app/fhir/CodeSystem/spiky-profile-axis",
+      "evidenceLevel": "complementary_orientative",
+      "orientativeOnly": true
+    },
+    {
+      "kind": "spiky.communication.strengths",
+      "label": { "es": "Comunicación · lo que ya funciona", "en": "Communication · what already works" },
+      "valueType": "string",
+      "codeSystem": "https://integramed.app/fhir/CodeSystem/spiky-profile-axis",
+      "evidenceLevel": "complementary_orientative",
+      "orientativeOnly": true
+    },
+    {
+      "kind": "spiky.communication.support_needs",
+      "label": { "es": "Comunicación · apoyo", "en": "Communication · support needs" },
+      "valueType": "string",
+      "codeSystem": "https://integramed.app/fhir/CodeSystem/spiky-profile-axis",
+      "evidenceLevel": "complementary_orientative",
+      "orientativeOnly": true
+    },
+    {
+      "kind": "spiky.emotional_experience.strengths",
+      "label": { "es": "Experiencia emocional · lo que ya funciona", "en": "Emotional experience · what already works" },
+      "valueType": "string",
+      "codeSystem": "https://integramed.app/fhir/CodeSystem/spiky-profile-axis",
+      "evidenceLevel": "complementary_orientative",
+      "orientativeOnly": true
+    },
+    {
+      "kind": "spiky.emotional_experience.support_needs",
+      "label": { "es": "Experiencia emocional · apoyo", "en": "Emotional experience · support needs" },
+      "valueType": "string",
+      "codeSystem": "https://integramed.app/fhir/CodeSystem/spiky-profile-axis",
+      "evidenceLevel": "complementary_orientative",
+      "orientativeOnly": true
+    }
+  ],
+  "compliance": {
+    "banner": {
+      "es": "Información orientativa y complementaria de autoevaluación. No es un diagnóstico clínico y no sustituye la valoración médica.",
+      "en": "Orientative, complementary self-assessment information. It is not a clinical diagnosis and does not replace a medical evaluation."
+    },
+    "reportFooter": {
+      "es": "Información orientativa y complementaria de autoevaluación. No es un diagnóstico clínico y no sustituye la valoración médica.",
+      "en": "Orientative, complementary self-assessment information. It is not a clinical diagnosis and does not replace a medical evaluation."
+    },
+    "forbiddenTerms": [
+      "diagnóstico",
+      "diagnóstica",
+      "diagnostica",
+      "detecta enfermedad",
+      "cura",
+      "garantiza",
+      "diagnosis",
+      "diagnose",
+      "cure",
+      "guarantee",
+      "trastorno",
+      "patología",
+      "pathology",
+      "disorder"
+    ],
+    "requiresCorroboration": true
+  },
+  "intake": {
+    "route": "/agenda/preconsulta/[id]",
+    "required": [
+      {
+        "name": "patientId",
+        "type": "id",
+        "description": {
+          "es": "Paciente del encuentro, como Patient/{patientId}.",
+          "en": "Patient for this encounter, as Patient/{patientId}."
+        }
+      },
+      {
+        "name": "encounterId",
+        "type": "id",
+        "description": {
+          "es": "Encuentro de la visita, como Encounter/{encounterId}.",
+          "en": "Encounter for this visit, as Encounter/{encounterId}."
+        }
+      }
+    ],
+    "outputs": {
+      "resource": "QuestionnaireResponse",
+      "map": "Fortalezas y necesidades de apoyo en los cuatro ejes."
+    },
+    "axes": [
+      {
+        "id": "sensory",
+        "label": { "es": "Sensorial", "en": "Sensory" },
+        "strengths": {
+          "es": "¿Qué ya te funciona bien en cómo percibes sonidos, luces, texturas, olores o el movimiento?",
+          "en": "What already works well in how you notice sound, light, texture, smell, or movement?"
+        },
+        "supportNeeds": {
+          "es": "¿En qué momentos sensoriales te vendría bien más apoyo o un ajuste del entorno?",
+          "en": "In which sensory moments would more support, or a change in the setting, help?"
+        }
+      },
+      {
+        "id": "executive_function",
+        "label": { "es": "Función ejecutiva", "en": "Executive function" },
+        "strengths": {
+          "es": "¿Qué ya te funciona bien para organizar tu día, empezar algo o llevarlo hasta el final?",
+          "en": "What already works well when you organize your day, start something, or see it through?"
+        },
+        "supportNeeds": {
+          "es": "¿Dónde te ayudaría un apoyo concreto para planear, elegir por dónde seguir o retomar lo que empezaste?",
+          "en": "Where would a concrete support help you plan, choose what comes next, or return to something you started?"
+        }
+      },
+      {
+        "id": "communication",
+        "label": { "es": "Comunicación", "en": "Communication" },
+        "strengths": {
+          "es": "¿Qué ya te funciona bien para expresarte y para entender a otras personas?",
+          "en": "What already works well when you express yourself and when you understand other people?"
+        },
+        "supportNeeds": {
+          "es": "¿En qué situaciones te vendría bien más tiempo, más claridad o otra forma de participar en la conversación?",
+          "en": "In which situations would more time, more clarity, or another way of taking part in the conversation help?"
+        }
+      },
+      {
+        "id": "emotional_experience",
+        "label": { "es": "Experiencia emocional", "en": "Emotional experience" },
+        "strengths": {
+          "es": "¿Qué ya te ayuda a notar lo que sientes y a acompañarte en esos momentos?",
+          "en": "What already helps you notice what you feel and stay with yourself in those moments?"
+        },
+        "supportNeeds": {
+          "es": "¿En qué momentos te haría bien una pausa, compañía o una forma distinta de estar?",
+          "en": "In which moments would a pause, company, or a different way of being there help?"
+        }
+      }
+    ]
+  }
+}

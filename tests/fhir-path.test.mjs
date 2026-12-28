@@ -91,3 +91,27 @@ test("X-HTTP-Method-Override does not change the FHIR method", () => {
   };
   assert.equal(isPractitionerMutation(write), true);
 });
+
+test("PractitionerRole writes are identity mutations, including lowercase paths and bundles", () => {
+  assert.equal(isPractitionerMutation({ method: "POST", path: "/api/fhir/PractitionerRole" }), true);
+  assert.equal(isPractitionerMutation({ method: "PUT", path: "/fhir/practitionerrole/role-1" }), true);
+  assert.equal(isPractitionerMutation({ method: "DELETE", path: "/api/fhir/PractitionerRole/role-1" }), true);
+  assert.equal(isPractitionerMutation({ method: "PATCH", path: "/api/fhir/PractitionerRole/role-1" }), true);
+  assert.equal(isPractitionerMutation({ method: "GET", path: "/api/fhir/PractitionerRole/role-1" }), false);
+  assert.equal(
+    isPractitionerMutation({
+      method: "POST",
+      path: "/fhir",
+      body: {
+        resourceType: "Bundle",
+        type: "transaction",
+        entry: [{ request: { method: "PUT", url: "PractitionerRole/role-1" } }],
+      },
+    }),
+    true,
+  );
+  assert.equal(
+    bundleEntryBlockedForNonAdmin({ request: { method: "POST", url: "./PractitionerRole" } }),
+    true,
+  );
+});

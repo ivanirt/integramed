@@ -180,6 +180,10 @@ function matchesQuery(resource, query) {
     ]).filter(Boolean);
     if (!cats.map(String).includes(String(query.category))) return false;
   }
+  if (query.practitioner) {
+    const wanted = refId(query.practitioner);
+    if (!wanted || refId(resource.practitioner?.reference) !== wanted) return false;
+  }
   if (query.status && resource.status !== query.status) return false;
   if (query.encounter) {
     const wanted = refId(query.encounter);

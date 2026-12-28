@@ -173,6 +173,15 @@ export function isPractitionerTarget(parsed) {
   return Boolean(parsed?.ok && parsed.kind === "type" && String(parsed.rawType || "").toLowerCase() === "practitioner");
 }
 
+/** PractitionerRole carries the login role. Writes stay admin-only, same as Practitioner. */
+export function isPractitionerRoleTarget(parsed) {
+  return Boolean(parsed?.ok && parsed.kind === "type" && String(parsed.rawType || "").toLowerCase() === "practitionerrole");
+}
+
+function isIdentityTarget(parsed) {
+  return isPractitionerTarget(parsed) || isPractitionerRoleTarget(parsed);
+}
+
 export function isTransactionBundle(body) {
   if (!body || body.resourceType !== "Bundle" || !Array.isArray(body.entry)) return false;
   const type = String(body.type || "").toLowerCase();
@@ -194,12 +203,12 @@ export function parseBundleEntry(entry) {
   return { ok: true, method, parsed };
 }
 
-/** Non-admin bundles: Practitioner writes, and any entry whose URL cannot be parsed. */
+/** Non-admin bundles: Practitioner or PractitionerRole writes, and any entry whose URL cannot be parsed. */
 export function bundleEntryBlockedForNonAdmin(entry) {
   const parsed = parseBundleEntry(entry);
   if (!parsed.ok) return true;
   if (parsed.method === "GET" || parsed.method === "HEAD") return false;
-  return isPractitionerTarget(parsed.parsed);
+  return isIdentityTarget(parsed.parsed);
 }
 
 export function isFhirProxyPath(path) {
@@ -208,8 +217,9 @@ export function isFhirProxyPath(path) {
 }
 
 /**
- * True when this request would write a Practitioner, including Bundle entries
- * whose URL normalizes to one. Reads only req.method. X-HTTP-Method-Override is ignored.
+ * True when this request would write a Practitioner or PractitionerRole,
+ * including Bundle entries whose URL normalizes to one. Reads only req.method.
+ * X-HTTP-Method-Override is ignored.
  */
 export function isPractitionerMutation(req) {
   const method = String(req?.method || "GET").toUpperCase();
@@ -220,5 +230,5 @@ export function isPractitionerMutation(req) {
   }
   const parsed = parseFhirTarget(req.path);
   if (!parsed.ok) return true;
-  return isPractitionerTarget(parsed);
+  return isIdentityTarget(parsed);
 }

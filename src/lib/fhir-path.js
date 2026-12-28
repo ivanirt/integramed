@@ -10,6 +10,7 @@ export const FHIR_RESOURCE_TYPES = [
   "AllergyIntolerance",
   "DiagnosticReport",
   "DocumentReference",
+  "QuestionnaireResponse",
   "HealthcareService",
   "Organization",
   "Location",

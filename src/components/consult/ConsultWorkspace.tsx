@@ -13,6 +13,7 @@ import type { IntegrativeModality } from "@/lib/integrative";
 import type { HistoryNote } from "@/lib/vitals";
 import { VITAL_FIELDS, type VitalKey } from "@/lib/vitals";
 import { searchCie, type CieTerm } from "@/lib/cie10";
+import { SpikyProfileCard, type SpikyProfileSummary } from "@/components/spiky/SpikyProfileCard";
 
 type Diagnosis = { code?: string; label: string };
 type SoapField = "subjective" | "objective" | "assessment" | "plan";
@@ -35,6 +36,9 @@ export type ConsultWorkspaceProps = {
   catalog: IntegrativeModality[];
   activeModalities: string[];
   role: string;
+  /** Iridology is on for this clinic and this role may open /iris. */
+  irisScreen?: boolean;
+  spiky?: SpikyProfileSummary | null;
 };
 
 type SpeechRec = {
@@ -276,6 +280,15 @@ export function ConsultWorkspace(props: ConsultWorkspaceProps) {
               <p className="font-medium text-[#241B16]">Signos de triaje</p>
               <p className="mt-1 leading-relaxed">{vitalLine || "Sin signos en este encuentro."}</p>
             </div>
+            {props.spiky ? (
+              <div className="border-b border-[#EADBCE] px-3 py-3 text-xs text-[#6D5E52]">
+                <p className="font-medium text-[#241B16]">Perfil irregular</p>
+                <p className="mt-1">{props.spiky.statusLabel.es}</p>
+                <Link href={props.spiky.editHref} className="mt-1 inline-block underline">
+                  {props.spiky.recorded ? "Editar" : "Registrar"}
+                </Link>
+              </div>
+            ) : null}
             <div className="flex-1 overflow-auto px-3 py-3">
               <p className="text-xs font-medium text-[#241B16]">Historia</p>
               {props.history.length === 0 ? (
@@ -360,6 +373,7 @@ export function ConsultWorkspace(props: ConsultWorkspaceProps) {
           </div>
         </header>
         <div className="flex-1 space-y-5 overflow-auto px-5 py-5">
+          {props.spiky ? <SpikyProfileCard summary={props.spiky} /> : null}
           <SoapBlock
             title="S · Subjetivo"
             value={subjective}
@@ -493,6 +507,11 @@ export function ConsultWorkspace(props: ConsultWorkspaceProps) {
               {props.role === "admin" ? (
                 <Link href="/config/integrativa" className="mt-3 inline-block text-xs underline">
                   Editar catálogo
+                </Link>
+              ) : null}
+              {props.irisScreen ? (
+                <Link href={`/iris?paciente=${props.patient.id}`} className="mt-3 block text-sm underline">
+                  Abrir mapa de iris
                 </Link>
               ) : null}
               <div className="mt-6 space-y-2">

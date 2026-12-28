@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { fhirCreate, fhirDelete, fhirRead, fhirSearch, fhirUpdate, displayName, type FhirResource } from "./fhir";
-import { saveHours, saveHoliday, saveLeave, saveModules, savePractitionerHours, type ClinicHours } from "./clinic-config";
-import { saveIntegrativeCatalog, type IntegrativeModality } from "./integrative";
+import { loadModules, saveHours, saveHoliday, saveLeave, saveModules, savePractitionerHours, type ClinicHours } from "./clinic-config";
+import { withoutLegacyIrisFlag } from "./iridology-access";
+import { loadIntegrativeCatalog, saveIntegrativeCatalog, type IntegrativeModality } from "./integrative";
 import { upsertStaff } from "./staff";
 import type { RoleId } from "./roles";
 import { SYSTEMS } from "./roles";
 import { VITAL_FIELDS } from "./vitals";
-import { requireAdmin, requireSelfOrAdmin, requireUser } from "./require";
+import { requireAdmin, requireScreen, requireSelfOrAdmin, requireUser } from "./require";
 import { addMinutesToFhirDateTime, toFhirDateTime } from "./agenda";
 
 export async function createPatientAction(formData: FormData) {
@@ -76,7 +77,7 @@ function patientIdFromAppointment(appt: FhirResource) {
   return ref?.replace("Patient/", "") || "";
 }
 
-export async function startConsultFromAppointment(appointmentId: string) {
+export async function startConsultFromAppointment(appointmentId: string, options?: { revalidate?: boolean }) {
   await requireUser();
   const appt = await fhirRead("Appointment", appointmentId);
   const patientId = patientIdFromAppointment(appt);
@@ -98,7 +99,7 @@ export async function startConsultFromAppointment(appointmentId: string) {
     });
     await fhirUpdate({ ...appt, status: "arrived" });
   }
-  revalidatePath("/agenda");
+  if (options?.revalidate !== false) revalidatePath("/agenda");
   return { encounterId: encounter.id as string, patientId };
 }
 
@@ -252,7 +253,14 @@ export async function finalizeConsultAction(formData: FormData) {
 export async function saveIntegrativeCatalogAction(items: IntegrativeModality[], id?: string) {
   await requireUser();
   await saveIntegrativeCatalog(items, id);
+  if (items.some((item) => item.id === "iridology")) {
+    const loaded = await loadModules();
+    if (Object.prototype.hasOwnProperty.call(loaded.modules, "iris")) {
+      await saveModules(withoutLegacyIrisFlag(loaded.modules), loaded.id);
+    }
+  }
   revalidatePath("/config/integrativa");
+  revalidatePath("/config/modulos");
 }
 
 export async function createMedicationRequestAction(formData: FormData) {
@@ -296,6 +304,59 @@ export async function saveDiagnosticReportAction(formData: FormData) {
     resourceType: "DiagnosticReport",
     status: "final",
     code: { text: title },
+    subject: { reference: `Patient/${patientId}` },
+    issued: new Date().toISOString(),
+    conclusion,
+  });
+  revalidatePath(`/pacientes/${patientId}/estudios`);
+}
+
+export async function saveIrisNoteAction(input: {
+  patientId: string;
+  eye: "right" | "left";
+  /** Eyes where the selected organ exists. Falls back to `eye` when omitted. */
+  eyes?: ("right" | "left")[];
+  organ?: string;
+  kind?: string;
+  inferred?: boolean;
+  mapLabel?: string;
+  findings?: string;
+}) {
+  await requireScreen("iris");
+  const patientId = input.patientId.trim();
+  if (!patientId) throw new Error("Falta el paciente.");
+  const requested = (input.eyes?.length ? input.eyes : [input.eye]).filter(
+    (value): value is "right" | "left" => value === "right" || value === "left",
+  );
+  const unique = [...new Set(requested)];
+  const eyeSentence =
+    unique.includes("right") && unique.includes("left")
+      ? "Ojos derecho e izquierdo del paciente."
+      : `Ojo ${unique[0] === "left" ? "izquierdo" : "derecho"} del paciente.`;
+  const organ = input.organ?.trim();
+  const conclusion = [
+    "Técnica complementaria no validada. Esta nota no es un diagnóstico médico.",
+    eyeSentence,
+    organ
+      ? `Región señalada en el mapa: ${organ}${input.kind ? ` (${input.kind})` : ""}${input.inferred ? ". La ubicación está marcada como inferida en el mapa." : "."}`
+      : "Sin región seleccionada.",
+    input.mapLabel ? `Mapa: ${input.mapLabel}.` : "",
+    input.findings?.trim() || "",
+    "La fotografía se quedó en el navegador y no se adjuntó.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  await fhirCreate({
+    resourceType: "DiagnosticReport",
+    status: "final",
+    category: [
+      {
+        coding: [{ system: SYSTEMS.findingModule, code: "iridology", display: "Iridología" }],
+        text: "iridology",
+      },
+    ],
+    meta: { tag: [{ system: SYSTEMS.findingModule, code: "iridology" }] },
+    code: { text: "Nota de revisión iridológica" },
     subject: { reference: `Patient/${patientId}` },
     issued: new Date().toISOString(),
     conclusion,
@@ -372,8 +433,20 @@ export async function deleteLeaveAction(id: string, practitionerId: string) {
 
 export async function saveModulesAction(modules: Record<string, boolean>, id?: string) {
   await requireUser();
-  await saveModules(modules, id);
+  const legacyOn = modules.iris === true;
+  await saveModules(withoutLegacyIrisFlag(modules), id);
+  if (legacyOn) {
+    const catalog = await loadIntegrativeCatalog();
+    const already = catalog.items.find((item) => item.id === "iridology")?.enabled === true;
+    if (!already) {
+      const items = catalog.items.some((item) => item.id === "iridology")
+        ? catalog.items.map((item) => (item.id === "iridology" ? { ...item, enabled: true } : item))
+        : [...catalog.items, { id: "iridology", labelEs: "Iridología", enabled: true }];
+      await saveIntegrativeCatalog(items, catalog.id);
+    }
+  }
   revalidatePath("/config/modulos");
+  revalidatePath("/config/integrativa");
 }
 
 export async function saveOrgAction(formData: FormData) {
